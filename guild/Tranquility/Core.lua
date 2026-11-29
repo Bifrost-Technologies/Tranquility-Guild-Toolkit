@@ -1,5 +1,5 @@
 local addonName = ...
-local T = { version = "1.0.14", modules = {}, db = {}, errors = {}, farmItems = {}, farmByID = {} }
+local T = { version = "1.0.15", modules = {}, db = {}, errors = {}, farmItems = {}, farmByID = {} }
 _G.Tranquility = T
 local catalog = {
     {"Recruitment", "Recruitment", "Guildless WHO results, manual greetings and invite commands."},
@@ -120,11 +120,29 @@ end
 local function launcherNumber(n)
     return not(issecretvalue and issecretvalue(n))and type(n)=='number'and n==n and n~=math.huge and n~=-math.huge
 end
+-- Keep the entire launcher outside the map, including on enlarged minimaps.
+local function minimapRimOffset(angle)
+ local function number(v)return not(issecretvalue and issecretvalue(v))and type(v)=='number'and v==v and v~=math.huge and v~=-math.huge end
+ local function size(method)
+  if type(method)=='function'then local ok,value=pcall(method,Minimap);if ok and number(value)and value>0 and value<=10000 then return value end end
+  return 140
+ end
+ if not number(angle)then angle=0 end
+ local radians=math.rad(angle%360);local x,y=math.cos(radians),math.sin(radians)
+ -- 28px includes half the largest launcher diagonal plus clear space.
+ local rx,ry=size(Minimap.GetWidth)/2+28,size(Minimap.GetHeight)/2+28
+ if type(GetMinimapShape)=='function'then
+  local ok,shape=pcall(GetMinimapShape)
+  if ok and not(issecretvalue and issecretvalue(shape))and shape=='SQUARE'then local factor=1/math.max(math.abs(x),math.abs(y));x,y=x*factor,y*factor end
+ end
+ return x*rx,y*ry
+end
+
 function T:PositionLauncher()
     if not self.launcher or not Minimap then return end
     local angle=TranquilityDB and TranquilityDB.launcherAngle
     if not launcherNumber(angle)then angle=145 end
-    self.launcher:ClearAllPoints();self.launcher:SetPoint('CENTER',Minimap,'CENTER',math.cos(math.rad(angle))*82,math.sin(math.rad(angle))*82)
+    local x,y=minimapRimOffset(angle);self.launcher:ClearAllPoints();self.launcher:SetPoint('CENTER',Minimap,'CENTER',x,y)
 end
 function T:RefreshLauncherEmblem()
     local b=self.launcher;if not b then return end
@@ -173,6 +191,7 @@ function T:EnsureLauncher()
     end)
     b:SetScript('OnLeave',function()if GameTooltip then GameTooltip:Hide()end end)
     self:PositionLauncher();self:RefreshLauncherEmblem()
+    if Minimap.HookScript then Minimap:HookScript('OnSizeChanged',function()T:PositionLauncher()end)end
 end
 
 local events = CreateFrame("Frame")
