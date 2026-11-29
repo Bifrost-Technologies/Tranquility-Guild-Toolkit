@@ -129,3 +129,28 @@ A dedicated unprotected TOOLTIP-stratum frame has ten pooled name rows, a wheel 
 Zone markers now display the owner's native tabard emblem/colors with the count underneath. C_GuildInfo.GetGuildTabardInfo(player) is cached for thirty seconds; the native SetLargeGuildTabardTextures helper renders emblem/background/border. Missing/failed native data uses the game's neutral no-logo badge, never a fabricated guild design. This uses native textures only, no raster asset or copied addon art. Exact cyan G player pennants remain distinct. Pooled pins reset emblem/flag visibility when reused between zone and precise kinds.
 
 Regression guild-map exercises alphabetic names, count grammar, ten rows, >10 scrollbar, wheel and slider offsets, hover handoff/leave, list shrinking and actual native-helper emblem replacement. Guild, defense and floating-radar checks also pass. Native map hover/scrollbar behavior, actual tabard art/color availability, visual readability and frame stacking remain in-game acceptance work. Core/TOCs version 1.0.10; no publication performed.
+
+
+## Enhanced guild map emblem — 1.0.11, 2026-11-29
+
+Owner supplied TranquilityGuild.png (400x400, transparent RGBA). Replace native tabard assembly on zone markers with GuildEmblem.tga: faithfully resized 512x512 power-of-two, uncompressed true-color 32-bit BGRA with eight alpha bits and top-left origin. Transparency is preserved; no generated artwork or opaque backing. Native map display is 40x40 UI pixels, count below at y-42 inside a 44x56 hit area. It is not rendered at source-image size. Cyan precise-member pennants and count/list semantics are unchanged.
+
+Texture is assigned only when a pooled pin first needs a zone emblem; reuse hides it for precise markers. No native tabard queries or recurring image processing. Existing manifest-only packager and testing installer include root TGA assets automatically, so the asset is not listed as a Lua file in the TOC. Both TOCs/Core are 1.0.11. Regression checks cover asset selection, display bounds and pooled marker reuse. Native in-game art loading/readability remains pending. No push/upload performed.
+
+Validation: guild-map, guild (1,172 assertions / 24 configurations), defense and floating-radar checks pass; 131 declared Lua sources compile across 21 manifests. Converted TGA is verified as 512x512, 32-bit with alpha, 1,048,594 bytes; its PNG preview was visually inspected. Native WoW texture loading remains pending.
+
+
+## Native 512px emblem source — 1.0.12, 2026-11-29
+Owner replaced the source with Tranquility512.png, already 512x512. GuildEmblem.tga is now a direct format conversion of that PNG, without drawing, interpolation or resampling. All decoded BGRA bytes were compared against the written TGA payload and match; transparency is retained. Texture remains 512x512, uncompressed 32-bit alpha, top-left origin. GuildMap.lua continues to display it at 40x40 UI pixels with count beneath. Supersedes the 400px upscaling in 1.0.11. No runtime behavior changes; native texture-loading acceptance remains pending. No public push/upload performed.
+
+
+## Restore native emblem — 1.0.13, 2026-11-29
+
+Owner observed that the detailed enhanced artwork is unreadable at map size and requested the old emblem. Restore only ApplyZoneEmblem and pooled native layer hiding from verified 1.0.10 commit 67cd8a8b: native guild-tabard helper with 30-second info cache, neutral native fallback, 28px badge / 23x26 emblem, count beneath in a 30x40 pin. Keep current roster tooltip/list and cyan precise markers. Remove custom GuildEmblem.tga from runtime packaging; preserve the retired asset in the integration workspace. Both TOCs/Core 1.0.13. Native-art and pooled-marker regressions are required; post-revert native visual confirmation remains pending. No push/upload performed.
+
+
+## Transparent minimap launcher — 1.0.14, 2026-11-29
+
+Replace the TQ rectangular template button with a 32px native guild-tabard emblem, matching map art and neutral fallback. Left drag saves launcherAngle around the minimap; update handler exists only during drag and is removed on stop/hide. Click opens toolkit, drag release does not open it; hide/access settings remain enforced. Native tabard lookup is cached 30s and runs on creation/hover, no idle polling. No generated redesign or opaque background; original transparent sources are preserved on the desktop. Native artwork/loading, minimap drag persistence and visual acceptance remain pending. No public push/upload performed.
+
+Validation: affected guild (1,178 assertions / 24 module configurations), guild-map, vault/security, Uber notification/provider/public-private, flights, navigation-public and public-runtime-regressions pass. Manifest compilation passes 131 sources across 21 manifests. Transparent asset previews were visually inspected and zero-alpha pixels verified. New guild drag checks cover scale-correct saved angle, click suppression and update cleanup on stop/hide. These offline checks do not establish native UI appearance or persisted placement after an actual reload.

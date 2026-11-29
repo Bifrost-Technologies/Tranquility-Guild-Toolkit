@@ -1,3 +1,15 @@
+## 1.0.13
+
+Restore the original native guild emblem and map size for readability. Keep zone counts, scrollable player lists and cyan member markers.
+
+## 1.0.12
+
+Use the owner's native 512x512 emblem, converted directly to TGA without resampling. Map display remains 40x40.
+
+## 1.0.11
+
+Use the owner-supplied enhanced guild emblem for zone map markers, displayed at 40x40 with the player count below. Preserve cyan individual markers and hover lists.
+
 ## 1.0.0-beta.15
 
 Replace standalone integrations with copyable CurseForge download pages; exclude standalone addon distributions from the guild install ZIP. Keep protected controls out of the dashboard hierarchy so ordinary navigation/closing remains available in combat. Repair guild work settings and stop reporting unsent claims/deliveries when the queue is full. Existing guild LFG remains bundled. Automated module/security/runtime regressions pass; live combat UI testing is pending.

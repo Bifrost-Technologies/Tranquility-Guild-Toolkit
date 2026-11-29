@@ -1,5 +1,5 @@
 local addonName = ...
-local T = { version = "1.0.10", modules = {}, db = {}, errors = {}, farmItems = {}, farmByID = {} }
+local T = { version = "1.0.14", modules = {}, db = {}, errors = {}, farmItems = {}, farmByID = {} }
 _G.Tranquility = T
 local catalog = {
     {"Recruitment", "Recruitment", "Guildless WHO results, manual greetings and invite commands."},
@@ -117,12 +117,64 @@ function T:Show()
     if self.BuildQuickControls and self.quickPanel then self:BuildQuickControls();self:RefreshQuickControls()end
     self.frame:Show()
 end
-function T:EnsureLauncher()
-    if self.launcher then if TranquilityAccess and TranquilityAccess:Allowed()and not(TranquilityDB and TranquilityDB.hideLauncher)then self.launcher:Show()else self.launcher:Hide()end;return end
-    if not TranquilityAccess or not TranquilityAccess:Allowed()or not TranquilityDB or TranquilityDB.hideLauncher or not Minimap then return end
-    local b=CreateFrame("Button","TranquilityLauncher",Minimap,"UIPanelButtonTemplate");b:SetSize(32,25);b:SetPoint("TOPLEFT",-12,8);b:SetText("TQ")
-    b:SetScript("OnClick",function()T:Show()end);self.launcher=b
+local function launcherNumber(n)
+    return not(issecretvalue and issecretvalue(n))and type(n)=='number'and n==n and n~=math.huge and n~=-math.huge
 end
+function T:PositionLauncher()
+    if not self.launcher or not Minimap then return end
+    local angle=TranquilityDB and TranquilityDB.launcherAngle
+    if not launcherNumber(angle)then angle=145 end
+    self.launcher:ClearAllPoints();self.launcher:SetPoint('CENTER',Minimap,'CENTER',math.cos(math.rad(angle))*82,math.sin(math.rad(angle))*82)
+end
+function T:RefreshLauncherEmblem()
+    local b=self.launcher;if not b then return end
+    local stamp=GetServerTime()
+    if b.emblemAt and stamp-b.emblemAt<30 then return end;b.emblemAt=stamp
+    local info
+    if C_GuildInfo and type(C_GuildInfo.GetGuildTabardInfo)=='function'then
+        local ok,value=pcall(C_GuildInfo.GetGuildTabardInfo,'player')
+        if ok and not(issecretvalue and issecretvalue(value))and type(value)=='table'then info=value end
+    end
+    local drawn=info and type(SetLargeGuildTabardTextures)=='function'and pcall(SetLargeGuildTabardTextures,'player',b.emblem,b.badge,b.border,info)
+    if not drawn then
+        b.emblem:SetTexture('Interface\\GuildFrame\\GuildLogo-NoLogo');b.emblem:SetTexCoord(0,1,0,1);b.emblem:SetVertexColor(1,1,1)
+        b.badge:SetVertexColor(.16,.19,.23);b.border:SetVertexColor(.7,.75,.8)
+    end
+end
+function T:EnsureLauncher()
+    if self.launcher then
+        if TranquilityAccess and TranquilityAccess:Allowed()and not(TranquilityDB and TranquilityDB.hideLauncher)then self.launcher:Show();self:RefreshLauncherEmblem()else self.launcher:Hide()end
+        return
+    end
+    if not TranquilityAccess or not TranquilityAccess:Allowed()or not TranquilityDB or TranquilityDB.hideLauncher or not Minimap then return end
+    local b=CreateFrame('Button','TranquilityLauncher',Minimap);self.launcher=b
+    b:SetSize(32,32);b:SetFrameStrata('MEDIUM');b:RegisterForClicks('LeftButtonUp');b:RegisterForDrag('LeftButton');b:EnableMouse(true)
+    b.badge=b:CreateTexture(nil,'BACKGROUND');b.border=b:CreateTexture(nil,'ARTWORK');b.emblem=b:CreateTexture(nil,'OVERLAY')
+    for _,texture in ipairs({b.badge,b.border})do texture:SetPoint('TOP',b,'TOP',0,0);texture:SetSize(32,32);texture:SetTexture('Interface\\GuildFrame\\GuildFrame')end
+    b.badge:SetTexCoord(.63183594,.69238281,.61914063,.74023438);b.border:SetTexCoord(.63183594,.69238281,.74414063,.86523438)
+    b.emblem:SetPoint('TOP',b,'TOP',0,-2);b.emblem:SetSize(26,30)
+    b:SetScript('OnClick',function()if b.dragged then b.dragged=false;return end;T:Show()end)
+    b:SetScript('OnDragStart',function()
+        b.dragged=true
+        b:SetScript('OnUpdate',function()
+            if not GetCursorPosition or not Minimap.GetCenter or not Minimap.GetEffectiveScale then return end
+            local x,y=GetCursorPosition();local cx,cy=Minimap:GetCenter();local scale=Minimap:GetEffectiveScale()
+            if not launcherNumber(x)or not launcherNumber(y)or not launcherNumber(cx)or not launcherNumber(cy)or not launcherNumber(scale)or scale<=0 then return end
+            local dx,dy=x/scale-cx,y/scale-cy;if dx==0 and dy==0 then return end
+            local angle=math.atan2 and math.atan2(dy,dx)or(dx==0 and(dy>0 and math.pi/2 or -math.pi/2)or math.atan(dy/dx)+(dx<0 and math.pi or 0))
+            TranquilityDB.launcherAngle=math.deg(angle);T:PositionLauncher()
+        end)
+    end)
+    local function stop()b:SetScript('OnUpdate',nil)end
+    b:SetScript('OnDragStop',stop);b:SetScript('OnHide',stop)
+    b:SetScript('OnEnter',function()
+        T:RefreshLauncherEmblem()
+        if GameTooltip then GameTooltip:SetOwner(b,'ANCHOR_LEFT');GameTooltip:SetText('Tranquility');GameTooltip:AddLine('Click: open guild toolkit\nDrag: move around minimap',.4,.85,1,true);GameTooltip:Show()end
+    end)
+    b:SetScript('OnLeave',function()if GameTooltip then GameTooltip:Hide()end end)
+    self:PositionLauncher();self:RefreshLauncherEmblem()
+end
+
 local events = CreateFrame("Frame")
 for _, event in ipairs({"ADDON_LOADED", "PLAYER_LOGIN", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN"}) do T:RegisterObservedEvent(events, event, "Core") end
 events:SetScript("OnEvent", function(_, event, name, action)
