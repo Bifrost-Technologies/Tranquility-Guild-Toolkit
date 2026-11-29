@@ -60,7 +60,8 @@ function D:Show()
    box:SetScript('OnClick',function(b)self:Settings()[key]=b:GetChecked()==true;if key=='enabled'then if b:GetChecked()then self:SeedUnits()else self:Stop();self.frame:Show()end end;if self.CheckAlerts then self:CheckAlerts()end;self:Refresh()end)
   end
   local radar=self.pages.Radar
-  self.diagnostics=U.Label(radar,'',0,0,880,90);self.summary=U.Label(radar,'',0,-116,880,290)
+  self.diagnostics=U.Label(radar,'',0,0,880,90);self.summary=U.Label(radar,'',0,-116,880,270)
+  U.Button(radar,'Open movable radar',0,-405,870,function()if self.ShowRadar then self:ShowRadar()end end)
   U.Button(radar,'Start / stop scouting',0,-450,420,function()local settings=self:Settings();settings.enabled=not settings.enabled;if settings.enabled then self:SeedUnits()else self:Stop();self.frame:Show()end;self:Refresh()end)
   U.Button(radar,'Scouting configuration',450,-450,420,function()self:Page('Settings')end)
   local heatmap=self.pages.Heatmap

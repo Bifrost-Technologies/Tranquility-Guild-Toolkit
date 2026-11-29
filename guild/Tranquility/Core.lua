@@ -1,5 +1,5 @@
 local addonName = ...
-local T = { version = "1.0.0-beta.15", modules = {}, db = {}, errors = {}, farmItems = {}, farmByID = {} }
+local T = { version = "1.0.10", modules = {}, db = {}, errors = {}, farmItems = {}, farmByID = {} }
 _G.Tranquility = T
 local catalog = {
     {"Recruitment", "Recruitment", "Guildless WHO results, manual greetings and invite commands."},
@@ -8,7 +8,7 @@ local catalog = {
     {"Dungeon", "Dungeon pressure", "Local tank / healer statistics; party report on click."},
     {"Summons", "Summons", "Zone-aware party list; one physical click per ritual."},
     {"Regions", "Region samples", "Keep manually collected WHO population samples."},
-    {"Gear", "Gear snapshots", "Inspect your target for rarity and average item level."},
+    {"Gear", "Gear snapshots", "Nearby party ilvl after three matching scans; manual target snapshots."},
     {"Phases", "Phase hints", "Compare regional channel labels with a guildmate."},
     {"DB", "Reference database", "Optional Classic gathering routes and item sources."},
     {"Info", "Help and settings", "Getting started, privacy, module controls and diagnostics."},
@@ -154,6 +154,8 @@ SlashCmdList.TRANQUILITY = function(text)
     elseif key=="flights"or key=="flightpaths"then if _G.FlightPathFinder then FlightPathFinder:Show()else T:Notify("Enable Flight Path Finder in AddOns.")end
     elseif key=="defense"or key=="pvp"then if T.defense then T.defense:Show()else T:Notify("Enable Tranquility: PvP in the AddOns menu.")end
     elseif key == "lfp" then T:OpenModule("LFP")
+    elseif key == "radar" then if T.defense and T.defense.ShowRadar then T.defense:ShowRadar()else T:Notify("Enable Tranquility: PvP in AddOns.")end
+    elseif key == "map" then self.guildMap:Show()
     elseif key == "settings" then T:ShowRecruitSettings()
     elseif key == "help" then T:OpenModule("Info")
     elseif key then

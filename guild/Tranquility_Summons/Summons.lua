@@ -124,6 +124,7 @@ function S:BeforeClick()
     if self.button:GetAttribute("type") ~= "spell" then return end
     self.inFlight = self.next
     self.casting = false
+    self.castGUID = nil
     local request = self.inFlight
     C_Timer.After(3, function()
         if self.inFlight == request and not self.casting then
@@ -136,6 +137,10 @@ end
 
 function S:SpellEvent(event, unit, castGUID, spellID)
     if public(unit) ~= "player" or public(spellID) ~= self.spellID or not self.inFlight then return end
+    castGUID=public(castGUID)
+    if type(castGUID)~="string" then return end
+    if self.castGUID and self.castGUID~=castGUID then return end
+    self.castGUID=self.castGUID or castGUID
     if event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_CHANNEL_START" then
         self.casting = true
         self:Refresh()
@@ -145,7 +150,7 @@ function S:SpellEvent(event, unit, castGUID, spellID)
         local request = self.inFlight
         C_Timer.After(0.15, function()
             if self.inFlight ~= request or not self:IsIdle() then return end
-            if self.casting or event == "UNIT_SPELLCAST_SUCCEEDED" then
+            if event~="UNIT_SPELLCAST_FAILED" and event~="UNIT_SPELLCAST_INTERRUPTED" and (self.casting or event == "UNIT_SPELLCAST_SUCCEEDED") then
                 self.attempted[request.guid] = true
                 self.readyAt = GetTime() + self.delay
                 self.message = "Ritual ended for " .. request.name .. ". Next click ready in 10 seconds."

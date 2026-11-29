@@ -26,6 +26,7 @@ function T:BuildDashboard()
  for _,row in ipairs(self.catalog)do local id,title,description=row[1],row[2],row[3]
   d:Add(id,title,description,function()local record=self.modules[id];if not record or not record.ready then return nil,'Enable Tranquility '..id..' in AddOns, then reload.'end;originalOpen(self,id);return record.object.frame end)
  end
+ d:Add('guild-map','Guild map','Live guild coordinates worldwide; automatic sharing while enabled.',function()return openObject(self.guildMap)end)
  d:Add('features','Feature switches','Saved switches. Hover a switch for its requirements.',function()
   if not self.quickPanel then self.quickPanel=CreateFrame('Frame',nil,UIParent);self.quickPanel:SetSize(900,660);self.quickPanel:Hide()end
   self:BuildQuickControls();self:RefreshQuickControls();return self.quickPanel

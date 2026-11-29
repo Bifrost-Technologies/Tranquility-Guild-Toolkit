@@ -1,9 +1,10 @@
 ## Interface: 16001
 ## Title: Tranquility: Gear
-## Notes: Manually inspected rarity score and item-level snapshots.
+## Notes: Nearby party inspections with three matching readings and compact ilvl labels.
 ## Author: Tranquility Guild
-## Version: 1.0.0
+## Version: 1.0.4
 ## X-License: MIT
 ## Dependencies: Tranquility
 
 Gear.lua
+PartyInspect.lua

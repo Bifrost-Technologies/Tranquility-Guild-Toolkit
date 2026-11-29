@@ -3,7 +3,7 @@
 ## Notes: Guild-only dungeon and PvP group planning. Open /tqlfg.
 ## Dependencies: Tranquility
 ## Author: Tranquility Guild
-## Version: 0.3.0
+## Version: 0.3.1
 ## X-License: MIT
 ## SavedVariables: TranquilityLFGDB
 

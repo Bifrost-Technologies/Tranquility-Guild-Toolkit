@@ -22,6 +22,7 @@ function G:Score(items)
     return { score = score / #self.slots, ilvl = level / #self.slots, empty = empty, unknown = unknown, counts = counts }
 end
 function G:Inspect()
+    if self.pendingAuto then self.message = "Nearby party inspection is in progress."; self:Refresh(); return end
     if InCombatLockdown() then self.message = "Inspect after combat."; self:Refresh(); return end
     local guid = public(UnitGUID("target"))
     if not guid or not CanInspect or public(CanInspect("target", false)) ~= true then
@@ -30,7 +31,7 @@ function G:Inspect()
     if self.lastRequest and GetTime() - self.lastRequest < 5 then
         self.message = "Wait five seconds between inspect requests."; self:Refresh(); return
     end
-    self.pending, self.lastRequest = guid, GetTime()
+    self.pending, self.lastRequest, self.pendingUnit = guid, GetTime(), "target"
     self.requestSerial = (self.requestSerial or 0) + 1
     local requestSerial = self.requestSerial
     local ok = pcall(NotifyInspect, "target")
@@ -42,14 +43,31 @@ function G:Inspect()
 end
 function G:Read(guid)
     if InCombatLockdown() then
+        if self.pendingAuto and self.party then self.party:Cancel(); return end
         self.pending = nil; self.message = "Combat interrupted inspection. Try again afterwards."; self:Refresh(); return
     end
     guid = public(guid)
-    if not self.pending or guid ~= self.pending or public(UnitGUID("target")) ~= guid then return end
-    local items, name = {}, public(GetUnitName("target", true))
+    local unit = self.pendingUnit or "target"
+    if not self.pending or guid ~= self.pending or public(UnitGUID(unit)) ~= guid then return end
+    if self.pendingAuto and self.party and not self.party:Eligible(unit) then self.party:Cancel(); return end
+    local record = self:Snapshot(unit)
+    if not record then return end
+    if self.pendingAuto then
+        self.pending, self.pendingAuto, self.pendingUnit = nil, nil, nil
+        if self.party then self.party:Complete(guid, record) end
+        return
+    end
+    self.records[guid] = record
+    self.message = record.unknown > 0 and "Some item data is unknown. Score and item level are lower bounds; inspect again shortly."
+        or "Equipment snapshot recorded. Rarity score is not a gold balance or player skill rating."
+    self.pending = nil
+    self:Refresh()
+end
+function G:Snapshot(unit)
+    local items, signature, name = {}, {}, public(GetUnitName(unit, true))
     if not name then return end
     for _, slot in ipairs(self.slots) do
-        local rawLink, rawTexture = GetInventoryItemLink("target", slot), GetInventoryItemTexture("target", slot)
+        local rawLink, rawTexture = GetInventoryItemLink(unit, slot), GetInventoryItemTexture(unit, slot)
         local restricted = issecretvalue and (issecretvalue(rawLink) or issecretvalue(rawTexture))
         local link, texture = public(rawLink), public(rawTexture)
         if restricted then items[slot] = { unknown = true }
@@ -64,14 +82,13 @@ function G:Read(guid)
                 items[slot] = { quality = quality, level = level, equipLoc = public(equipLoc) }
             else items[slot] = { unknown = true } end
         end
+        local item = items[slot]
+        signature[#signature+1] = tostring(slot)..":"..(item.unknown and "?" or item.empty and "empty" or (link..":"..item.level))
     end
     local record = self:Score(items)
     record.name, record.at = name, GetServerTime()
-    self.records[guid] = record
-    self.message = record.unknown > 0 and "Some item data is unknown. Score and item level are lower bounds; inspect again shortly."
-        or "Equipment snapshot recorded. Rarity score is not a gold balance or player skill rating."
-    self.pending = nil
-    self:Refresh()
+    record.signature = table.concat(signature, ";")
+    return record
 end
 function G:Refresh()
     if not self.frame then return end
@@ -84,20 +101,24 @@ function G:Refresh()
                 record.counts[4] or 0, record.counts[3] or 0, record.counts[2] or 0, record.empty, record.unknown)
     end
     self.setList(#lines > 0 and table.concat(lines, "\n") or "Inspect a nearby player to start the session ranking.")
-    self.status:SetText(self.message or "Only manually inspected players are shown; no automatic whispers.")
+    self.status:SetText(self.message or "Nearby party members are checked three times automatically outside combat. No whispers.")
 end
 function G:CreateUI()
     local UI = TG.featureUI
     self.frame = UI.Panel("TranquilityGearFrame", "TRANQUILITY / INSPECTED GEAR RANKING", 820, 540)
-    UI.Label(self.frame, "Score uses item rarity and level. Purple > blue > green. Incomplete inspections are marked.\nEmpty slots contribute zero; a two-handed weapon covers its empty off-hand slot.", 22, -55, 775, 65)
+    UI.Label(self.frame, "Nearby party: three matching complete scans before ilvl labels appear. Requests are paced and wait for combat/native inspection to finish.\nScore uses rarity and level; empty slots contribute zero, and two-handed weapons cover an empty off-hand.", 22, -55, 775, 65)
     UI.Button(self.frame, "Inspect target", 22, -135, 145, function() self:Inspect() end)
-    UI.Button(self.frame, "Clear session", 180, -135, 145, function() self.records = {}; self:Refresh() end)
+    UI.Button(self.frame, "Clear session", 180, -135, 145, function() self.records = {}; if self.party then self.party:Reset() end; self:Refresh() end)
+    self.broadcastButton = UI.Button(self.frame, "Broadcast group ilvls", 338, -135, 220, function()
+        if self.party then pcall(self.party.Broadcast, self.party) end
+    end)
+    self.broadcastButton:SetEnabled(false)
     self.setList = UI.ScrollText(self.frame, 22, -185, 750, 270)
     self.status = UI.Label(self.frame, "", 22, -480, 775, 40)
     self:Refresh()
 end
 local events = CreateFrame("Frame")
 TG:RegisterObservedEvent(events, "INSPECT_READY", "Gear")
-events:SetScript("OnEvent", function(_, _, guid) G:Read(guid) end)
+events:SetScript("OnEvent", function(_, _, guid) pcall(G.Read, G, guid) end)
 
 TG:Register("Gear", G)

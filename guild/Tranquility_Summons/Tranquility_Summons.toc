@@ -2,8 +2,9 @@
 ## Title: Tranquility: Summons
 ## Notes: Zone-aware party summons. Each ritual requires a physical click.
 ## Author: Tranquility Guild
-## Version: 1.0.0
+## Version: 1.0.8
 ## X-License: MIT
 ## Dependencies: Tranquility
+## SavedVariablesPerCharacter: TranquilitySummonLedgerDB
 
 Summons.lua

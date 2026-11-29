@@ -42,3 +42,7 @@ When learning a failure or changing behavior, update this guide with environment
 ## Stable push releases — 2026-11-22 (supersedes tag-only guidance)
 
 Owner requests stable public releases on default-branch pushes. Plain X.Y.Z TOC versions now produce CurseForge release and GitHub non-prerelease/latest downloads on default-branch pushes as well as matching version tags. Explicit beta/alpha versions retain their prerelease channels. Feature branches only build artifacts; existing publication gates remain. Branch ZIP/tag labels retain commit hashes to distinguish pushes. Increment the TOC version for subsequent user-facing updates. Both client TOCs must match. Local edits do not publish/promote old remote files; no push/upload was performed. Moderation, compatible game-version metadata and addon-manager matching still affect update availability. Stable channel classification is not proof that pending native acceptance checks passed.
+
+## Accented guild compatibility — 0.3.1, 2026-11-28
+
+Fallback Access now matches the current core: native Tranquîlity (owner-supplied exact name) and existing Tranquility membership are recognized. Unknown native guild data while IsInGuild is true waits without displaying a false outsider dialog. Legacy PIN/Discord onboarding is replaced with the existing core compatibility shim to avoid optional-load-order restoring an obsolete restriction. Actual guild transport, native sender/owner and rank/admin checks remain. Core version 1.0.9; native popup/login validation pending.

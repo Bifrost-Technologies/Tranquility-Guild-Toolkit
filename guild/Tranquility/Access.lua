@@ -6,11 +6,22 @@ A.discord="https://discord.gg/CMjbSRYt6"
 function A:Public(v)if issecretvalue and issecretvalue(v)then return nil end;return v end
 function A:Read(fn,...)if type(fn)~="function"then return nil end;local ok,v=pcall(fn,...);return ok and self:Public(v)or nil end
 function A:Key(n)if type(n)~="string"then return ""end;if not n:find("-",1,true)then n=n.."-"..(GetNormalizedRealmName and GetNormalizedRealmName()or GetRealmName and GetRealmName()or "")end;return n:lower()end
+function A:GuildMatches(guild)
+ guild=self:Public(guild)
+ if type(guild)~='string'then return false end
+ -- Preserve native UTF-8; explicit supported spellings, no lossy accent stripping.
+ guild=guild:lower()
+ return guild=='tranquility'or guild=='tranquîlity'
+end
+function A:PendingGuild()
+ local guild=self:Read(GetGuildInfo,'player')
+ return (type(guild)~='string'or guild=='')and self:Read(IsInGuild)==true
+end
 function A:Native()
  if type(GetGuildInfo)~="function"then return nil end
  local ok,guild,rank,index=pcall(GetGuildInfo,"player")
  if not ok then return nil end;guild,rank,index=self:Public(guild),self:Public(rank),self:Public(index)
- if type(guild)~="string"or guild:lower()~="tranquility"or type(rank)~="string"or type(index)~="number"or index<0 or index%1~=0 then return nil end
+ if not self:GuildMatches(guild)or type(rank)~="string"or type(index)~="number"or index<0 or index%1~=0 then return nil end
  return rank,index
 end
 function A:RefreshRoster()
@@ -40,7 +51,7 @@ function A:RankAllowed()
 end
 function A:Allowed()
  local guild=self:Read(GetGuildInfo,"player")
- return type(guild)=="string"and guild:lower()=="tranquility"
+ return self:GuildMatches(guild)
 end
 function A:Member(who)
  if self:Key(who)==self:Key(self:Read(GetUnitName,"player",true))then local rank,index=self:Native();if rank then return {name=who,rank=rank,index=index,guid=self:Read(UnitGUID,"player")}end end
@@ -69,6 +80,7 @@ function A:HideTools()
  end
 end
 function A:ShowDenied()
+ if self:PendingGuild()then return false end
  self:HideTools()
  local d=_G.TranquilityDB;if d and d.security then d.security.accessClosed=false end
  if not self.frame then
@@ -88,6 +100,7 @@ function A:ShowDenied()
 end
 function A:Require()if self:Allowed()then return true end;return self:ShowDenied()end
 function A:Refresh()
+ if self:PendingGuild()then return end
  self:RefreshRoster();local allowed=self:Allowed()
  if not allowed then self:HideTools();if self.wasAllowed~=false and not(_G.TranquilityDB and TranquilityDB.security and TranquilityDB.security.accessClosed)then self:ShowDenied()end
  else

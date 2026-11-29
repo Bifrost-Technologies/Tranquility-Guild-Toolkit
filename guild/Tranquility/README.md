@@ -1,3 +1,25 @@
+## Summon history moved to Uber (1.0.8)
+
+Summon history, timestamps and private payment receipts now belong to Uber. Use /uber log or /ubersummonlog. The guild addon no longer records/displays summon history or sends order updates. Existing saved history is preserved for Uber migration. The guild's manual ritual tool remains available.
+
+## Group ilvl report (1.0.4)
+
+Open Gear and click **Broadcast group ilvls** after the whole current group, including you, has three matching complete readings. The button chooses /party or /raid automatically. It stays unavailable while scans are pending, incomplete or stale. Longer reports send in short paced lines and stop if group membership changes. Reports never broadcast automatically.
+
+Automatic scanning now supports nearby raid members too. Your own gear is read locally. Once the whole group finishes, rechecks wait two minutes; cached confirmation expires after five minutes. Native in-game chat and inspection verification remain pending.
+
+## Nearby party item level (1.0.3)
+
+With Tranquility: Gear enabled, nearby party members are inspected automatically outside combat. After three matching complete readings, a compact cyan ilvl X appears beside their native party name and available friendly nameplate. No targeting or whispers are needed. Requests are spaced by at least five seconds and wait while the native inspect window is open. Results refresh periodically; unknown gear stays unconfirmed.
+
+Friendly nameplates must be enabled and exposed by the client. Custom frames or restricted dungeon nameplates may not support a label; the Gear page still lists confirmed snapshots. Native client/layout verification remains pending.
+
+## Live guild map (1.0.2)
+
+Open **Guild map** in the dashboard or use /tranq map. While the addon is enabled, it automatically sends your native map coordinates to the guild every five seconds, without a separate opt-in. Disable the addon to stop sharing. Gold guild banners display online guild-roster counts at the center of each zone. These totals include members without the addon and include members with precise markers; do not add the counts together. Cyan pennants marked G show fresh addon coordinates, using a different shape and label from party/raid dots. Browse zones or continent maps where native map conversion is available. The paged member list includes roster-only zones.
+
+Reports show their age and expire after 20 seconds. Locations are recent self-reports; different layers can overlap and missing native positions remain unknown. Roster zones can be delayed and do not supply exact coordinates. Unmatched or ambiguous zone names remain in the list without an invented map pin. A bad report is skipped without pausing the feature; independent collection, sending and rendering continue quietly. No movement history is saved. Independent-client gameplay and map alignment still need native verification.
+
 # Tranquility Guild Toolkit
 
 An optional, modular guild toolkit for World of Warcraft: Forever 1.60.1
