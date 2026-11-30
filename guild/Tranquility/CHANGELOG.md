@@ -1,3 +1,11 @@
+## 1.0.17
+
+Add upcoming events/signups, source-labeled online role counts, searchable class/race member filters, authored/dated pinned announcements, freshness and quick actions. Keep editors in independent windows and flow Overview cards with measured spacing. Guild board requires updated peers and original authors online for first-time sync.
+
+## 1.0.16
+
+Guild Overview now displays MOTD, guild description, available news, nested class/race composition with scrollable hover detail, and online zones ranked by member count.
+
 ## 1.0.13
 
 Restore the original native guild emblem and map size for readability. Keep zone counts, scrollable player lists and cyan member markers.

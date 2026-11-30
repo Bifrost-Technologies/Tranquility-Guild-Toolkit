@@ -29,3 +29,6 @@ When learning a failure or changing behavior, update this guide with environment
 ## Stable push releases — 2026-11-22 (supersedes tag-only guidance)
 
 Owner requests stable public releases on default-branch pushes. Plain X.Y.Z TOC versions now produce CurseForge release and GitHub non-prerelease/latest downloads on default-branch pushes as well as matching version tags. Explicit beta/alpha versions retain their prerelease channels. Feature branches only build artifacts; existing publication gates remain. Branch ZIP/tag labels retain commit hashes to distinguish pushes. Increment the TOC version for subsequent user-facing updates. Both client TOCs must match. Local edits do not publish/promote old remote files; no push/upload was performed. Moderation, compatible game-version metadata and addon-manager matching still affect update availability. Stable channel classification is not proof that pending native acceptance checks passed.
+
+
+1.0.17 adds a guild-scoped addon event/RSVP/announcement board and Overview actions. Read core DEVELOPMENT.md for TQHUB1 native-sender/admin authority, persistence/expiry/budgets, author-online sync limitations, exact role provenance and UI/native acceptance boundaries. No native calendar or public chat is modified.

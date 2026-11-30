@@ -21,11 +21,12 @@ end
 function T:BuildDashboard()
  if self.dashboard then return end
  local d=self.dashboardUI:New('TranquilityDashboard','TRANQUILITY  /  GUILD TOOLKIT');self.dashboard=d;self.frame=d.frame
- local overview=d:Overview('Your guild tools, in one workspace.\n\nSelect a page on the left to open its controls here. Larger pages scroll within the content panel.\n\nRecruitment: /ginvite only is recommended. Enable messages only when you need them; unsolicited messages may be reported.\n\nUse Feature switches for saved marker, scouting and journal settings. Optional addons that are disabled show a clear availability message.\n\nUse each service’s Start/Stop controls. Switching pages can stop tools that stop when hidden.')
- d:Add('home','Overview','Guild services and local tools.',function()return overview end)
+ local overview=self.guildOverview:Create()
+ d:Add('home','Overview','Guild announcements, roster dynamics and live online locations.',function()return overview end)
  for _,row in ipairs(self.catalog)do local id,title,description=row[1],row[2],row[3]
   d:Add(id,title,description,function()local record=self.modules[id];if not record or not record.ready then return nil,'Enable Tranquility '..id..' in AddOns, then reload.'end;originalOpen(self,id);return record.object.frame end)
  end
+ d:Add('guild-events','Events & signups','Upcoming guild events and your responses.',function()self.guildHub:ShowEvents();return nil,'Events open in their own movable window.'end)
  d:Add('guild-map','Guild map','Live guild coordinates worldwide; automatic sharing while enabled.',function()return openObject(self.guildMap)end)
  d:Add('features','Feature switches','Saved switches. Hover a switch for its requirements.',function()
   if not self.quickPanel then self.quickPanel=CreateFrame('Frame',nil,UIParent);self.quickPanel:SetSize(900,660);self.quickPanel:Hide()end

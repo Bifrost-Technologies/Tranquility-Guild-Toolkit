@@ -80,3 +80,9 @@ Only Lua, required .toc manifests, Markdown, licenses, source build/verification
 ## Current security release
 
 Tranquility Toolkit 1.0.0-beta.7 uses a character-bound membership vault, native Dedicated Member-or-higher access checks, profession jobs, player contracts and officer-reviewed payroll/watchdog records. Its bundled LFG is 0.3.0-beta.1; optional Uber is 0.5.0-beta.1 with completed-order star-only feedback. The Discord bot is a separate private guild service and is excluded from these repositories. Run `./scripts/check-public-source.ps1 -Repository .` to check ignore rules and source credential signatures. No game-folder writes, commits, pushes or uploads are performed by Build.ps1.
+
+
+Guild Overview (1.0.16): read the MOTD, guild description and any native guild news; explore class colors in the outer pie and race colors in the inner pie. Hover and mouse-wheel through member details. Online zones are ranked by member count, with ten visible rows and scrolling. Unavailable races/news are clearly labeled; charts use the roster entries the client actually exposes.
+
+
+Overview additions (1.0.17): Upcoming events & Going/Maybe/Declined signups, online Tank/Healer/Damage/Unknown counts, clickable class/race member filters, pinned guild announcements, freshness and Guild map/Groups/Events/Announcements actions. Guild master/configured guild admins publish through their own windows; members RSVP and may explicitly save a declared role. Times display in your local time. Native group roles take priority; roles are never inferred from class. The guild board syncs among updated addon users: authors/respondents must be online to supply new clients, while received records are cached. Queued synchronization is not delivery confirmation.
