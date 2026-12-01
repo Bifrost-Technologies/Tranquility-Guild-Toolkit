@@ -40,3 +40,5 @@ Core 1.0.19 / PvP 1.0.8 adds the compact top detection bar and strengthened mob/
 Core 1.0.20 / PvP 1.0.9 adds explicit native nameplate-distance/readback/restore commands. See PvP DEVELOPMENT.md; the bounded max request is not a proven engine limit, and effective distance/performance remain native acceptance items.
 
 Core 1.0.21 / PvP 1.0.10 adds bounded local fading last-location marks (15-minute players / 5-minute mobs), identity alias deduplication and age hover. See PvP DEVELOPMENT.md for native-coordinate requirements, memory-only retention, current-count separation and pending gameplay acceptance.
+
+Core 1.0.22 replaces precise guild-position flags with a transparent white/blue/gold dot at native party-marker size. See core DEVELOPMENT.md for texture, zoom/pooling checks and pending native visual acceptance.

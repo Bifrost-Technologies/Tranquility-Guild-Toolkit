@@ -175,21 +175,30 @@ function M:ApplyZoneEmblem(pin)
   pin.emblem:SetTexture('Interface\\GuildFrame\\GuildLogo-NoLogo');pin.emblem:SetTexCoord(0,1,0,1);pin.emblem:SetVertexColor(1,1,1)
   pin.badge:SetVertexColor(.16,.19,.23);pin.border:SetVertexColor(.7,.75,.8)
  end
- pin:SetSize(30,40);pin.pole:Hide();pin.cloth:Hide();pin.tail:Hide()
+ pin:SetSize(30,40);pin.dot:Hide()
  pin.badge:Show();pin.border:Show();pin.emblem:Show()
  pin.label:ClearAllPoints();pin.label:SetPoint('TOP',pin,'TOP',0,-27);pin.label:SetTextColor(1,1,1)
  if pin.label.SetShadowColor then pin.label:SetShadowColor(0,0,0,1);pin.label:SetShadowOffset(1,-1)end
 end
+function M:PrecisePinSize(map)
+ local size=16 -- Native Classic party marker fallback.
+ self:Guard(function()
+  if type(map.EnumerateDataProviders)~='function'then return end
+  local count=0
+  for provider in map:EnumerateDataProviders()do
+   count=count+1;if count>32 then break end
+   local sizes=read(provider.GetUnitPinSizesTable,provider)
+   if type(sizes)=='table'and num(sizes.party,1,64)then size=sizes.party;break end
+  end
+ end)
+ local scale=read(map.GetCanvasScale,map)
+ if num(scale,.05,20)then return size/scale end
+ return size
+end
 function M:CreatePin(canvas)
- local pin=CreateFrame('Button',nil,canvas);pin:SetSize(24,30)
- -- A pennant with a G, not another party/raid dot. No atlas dependency.
- local function rect(x,y,w,h,r,g,b)
-  local t=pin:CreateTexture(nil,'OVERLAY');t:SetPoint('TOPLEFT',pin,'TOPLEFT',x,y);t:SetSize(w,h);t:SetColorTexture(r,g,b,1);return t
- end
- pin.pole=rect(2,-1,2,27,.05,.07,.1)
- pin.cloth=rect(4,-2,18,16,0,1,1)
- pin.tail=rect(4,-18,11,4,0,1,1)
- pin.label=pin:CreateFontString(nil,'OVERLAY','GameFontNormalSmall');pin.label:SetPoint('CENTER',pin,'TOPLEFT',13,-10);pin.label:SetTextColor(0,.08,.1)
+ local pin=CreateFrame('Button',nil,canvas);pin:SetSize(16,16)
+ pin.dot=pin:CreateTexture(nil,'OVERLAY');pin.dot:SetAllPoints(pin);pin.dot:SetTexture('Interface\\AddOns\\Tranquility\\GuildPlayerDot')
+ pin.label=pin:CreateFontString(nil,'OVERLAY','GameFontNormalSmall')
  pin:SetScript('OnEnter',function(b)M:Guard(function()
   if not b.peer then return end
   if b.peer.zone then M:ShowZoneTooltip(b);return end
@@ -199,7 +208,7 @@ function M:CreatePin(canvas)
   if not r.zone then
    GameTooltip:SetText(r.name..' · Guild member')
    GameTooltip:AddLine(('%.1f, %.1f · %ds old'):format(r.x*100,r.y*100,math.floor(now()-r.at)))
-   GameTooltip:AddLine('Cyan G pennant: precise addon report; layer not verified.')
+   GameTooltip:AddLine('White / blue / gold dot: precise guild report; layer not verified.')
   end
   GameTooltip:Show()
  end)end)
@@ -218,8 +227,9 @@ function M:Render()
  local canvas=f.GetCanvas and f:GetCanvas();if not canvas or canvas.IsForbidden and canvas:IsForbidden()then return end
  local width,height=canvas:GetWidth(),canvas:GetHeight();local map=f:GetMapID();local index=0
  if not num(width,1,100000)or not num(height,1,100000)then return end
- if self.rendered and not self.dirty and not self.mapDirty and self.mapID==map and self.width==width and self.height==height then return end
- self.mapID,self.width,self.height=map,width,height;self.mapDirty=false
+ local pinSize=self:PrecisePinSize(f)
+ if self.rendered and self.pinSize==pinSize and not self.dirty and not self.mapDirty and self.mapID==map and self.width==width and self.height==height then return end
+ self.pinSize=pinSize;self.mapID,self.width,self.height=map,width,height;self.mapDirty=false
  for _,pin in ipairs(self.pins)do pin:Hide()end
  self.rendered=true
  local created=0
@@ -234,8 +244,7 @@ function M:Render()
   if zone then self:ApplyZoneEmblem(pin);pin.label:SetText(tostring(p.count))
   else
    if pin.emblem then pin.emblem:Hide();pin.badge:Hide();pin.border:Hide()end
-   pin:SetSize(24,30);pin.pole:Show();pin.cloth:Show();pin.tail:Show();pin.label:ClearAllPoints();pin.label:SetPoint('CENTER',pin,'TOPLEFT',13,-10);pin.label:SetTextColor(0,.08,.1)
-   pin.cloth:SetColorTexture(0,1,1,1);pin.tail:SetColorTexture(0,1,1,1);pin.label:SetText('G')
+   pin:SetSize(self.pinSize or 16,self.pinSize or 16);pin.dot:Show();pin.label:SetText('')
   end
   pin:ClearAllPoints();pin:SetPoint('CENTER',canvas,'TOPLEFT',x*width,-y*height);pin:Show();index=slot
  end
@@ -270,13 +279,13 @@ function M:Refresh()
    else lines[#lines+1]=p.name..' · '..(p.zone or 'Zone unavailable')..' · Roster zone only' end
   end)
  end
- self.summary:SetText((self.status or 'Waiting for native position')..'\n'..#rows..' guild members · Guild emblem + count = zone total; cyan G pennant = precise report · Page '..self.page..'/'..pages..'\n\n'..table.concat(lines,'\n'))
+ self.summary:SetText((self.status or 'Waiting for native position')..'\n'..#rows..' guild members · Guild emblem + count = zone total; white / blue / gold dot = precise report · Page '..self.page..'/'..pages..'\n\n'..table.concat(lines,'\n'))
 end
 function M:Show()
  if not A:Require()then return end
  if not self.frame then
   local U=T.featureUI;self.frame=U.Panel('TranquilityGuildMap','TRANQUILITY / GUILD MAP',940,700)
-  U.Label(self.frame,'Guild emblems show online member counts at zone centers. Hover for the player list; scroll when there are more than ten. Cyan G pennants show fresh coordinates, distinct from party dots. Automatic sharing: every 5s; reports expire after 20s. No movement history; layers may overlap.',24,-56,890,75)
+  U.Label(self.frame,'Guild emblems show online member counts at zone centers. Hover for the player list; scroll when there are more than ten. White / blue / gold dots show fresh guild coordinates at party-marker size. Automatic sharing: every 5s; reports expire after 20s. No movement history; layers may overlap.',24,-56,890,75)
   U.Button(self.frame,'Open world map',24,-144,260,function()self:Guard(function()if WorldMapFrame then WorldMapFrame:Show()end end)end)
   U.Button(self.frame,'Previous members',310,-144,260,function()self:Guard(function()self.page=math.max(1,(self.page or 1)-1);self:Refresh()end)end)
   U.Button(self.frame,'Next members',596,-144,260,function()self:Guard(function()self.page=(self.page or 1)+1;self:Refresh()end)end)

@@ -203,3 +203,15 @@ Core 1.0.19 / PvP 1.0.8 adds the compact top detection bar and strengthened mob/
 Core 1.0.20 / PvP 1.0.9 adds explicit native nameplate-distance/readback/restore commands. See PvP DEVELOPMENT.md; the bounded max request is not a proven engine limit, and effective distance/performance remain native acceptance items.
 
 Core 1.0.21 / PvP 1.0.10 adds bounded local fading last-location marks (15-minute players / 5-minute mobs), identity alias deduplication and age hover. See PvP DEVELOPMENT.md for native-coordinate requirements, memory-only retention, current-count separation and pending gameplay acceptance.
+
+## Guild-color precise player dots — core 1.0.22, 2026-11-30
+
+Owner replaces placeholder cyan G pennants for precise guild coordinates with a white / blue / gold circular dot. GuildPlayerDot.tga is a transparent 64x64 uncompressed 32-bit BGRA TGA, top-origin with eight alpha bits. Deterministic 4x supersampled concentric artwork gives a white center, blue body, thin gold rim and dark outer contrast edge. It is displayed at native party-pin size, not at source resolution. No image-generation/external dependency or new timer is used.
+
+GuildMap:PrecisePinSize reads a native map data provider's GetUnitPinSizesTable().party when available (bounded scan of 32 providers), with the Classic 16px fallback. It divides by native canvas scale like Blizzard GroupMembersPinMixin:SynchronizePinSizes, so zoom does not enlarge the visible guild dot. A size change invalidates the existing render cache. Primary reference: Gethe/wow-ui-source classic Interface/AddOns/Blizzard_SharedMapDataProviders/GroupMembersDataProvider.lua, party=16 and size/scale; current live defaults differ and are read dynamically when exposed.
+
+The flag pole/cloth/tail and G glyph are removed from runtime; the custom dot is hidden for zone pins and restored for precise pins. Native zone emblems, counts, scrollable member tooltips, coordinates, membership authorization, five-second sharing and twenty-second report freshness remain unchanged. Tooltip/list descriptions now name the guild-color dot. One shared texture per pooled pin, with no per-frame artwork generation.
+
+Validation: guild-map checks native fallback size, party-provider override, zoom change cache invalidation, both directions of pooled emblem/dot reuse, fault containment and existing transport/layout behavior. Guild module suite also passes, and 135 Lua sources compile across 21 manifests. Texture header, alpha and PNG preview inspected offline. Actual Forever texture loading, native party-marker size comparison, layering and visual appearance remain pending in-game checks; offline checks do not establish release acceptance. No public push/tag/upload.
+
+Local testing install: 1.0.22 hash-verified 90 files across 13 addons. Replaced files backed up at D:\World of Warcraft\_forever_\AddonBackups\tranquility-test-20261130-193035; SavedVariables preserved. Native appearance remains unverified.
