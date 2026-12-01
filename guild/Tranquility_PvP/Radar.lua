@@ -1,7 +1,11 @@
 -- Standalone local radar; no dashboard reparenting or extra guild messages.
 local T,D,A=Tranquility,Tranquility.defense,TranquilityAccess
 local R={dots={},rows={},range=100};D.radar=R
-local function read(fn,...)return A:Read(fn,...)end
+-- Preserve native false: UnitIsPlayer returns false for NPCs.
+local function read(fn,...)
+ if type(fn)~='function'then return end
+ local ok,value=pcall(fn,...);if ok then return A:Public(value)end
+end
 local function number(v,lo,hi)return type(v)=='number'and v==v and v>=lo and v<=hi end
 local function public(v)return A:Public(v)end
 local function safe(fn,...)return pcall(fn,...)end
@@ -24,8 +28,27 @@ function R:Collect()
    end
   end
  end
+ -- Native events also support skins that omit the frame token field.
+ local count=0
+ for unit in pairs(D.units)do
+  if count>=80 then break end
+  if type(unit)=='string'and unit:match('^nameplate%d+$')then candidates[#candidates+1]=unit;count=count+1 end
+ end
+ -- Bounded native token fallback also works before a skin supplies frame tokens.
+ for i=1,80 do candidates[#candidates+1]='nameplate'..i end
  for _,unit in ipairs({'target','focus','mouseover'})do candidates[#candidates+1]=unit end
- local own=D:OwnPosition();local calibration=own and D:Calibrate(own)
+ local unique,keys={},{};local nameplates=0
+ for _,unit in ipairs(candidates)do
+  local plate=unit:match('^nameplate%d+$')
+  if not keys[unit]and(not plate or nameplates<80)then
+   keys[unit]=true;unique[#unique+1]=unit;if plate then nameplates=nameplates+1 end
+  end
+ end
+ candidates=unique
+ -- A missing map calibration must not prevent trying native unit map positions.
+ local ok,own=safe(D.OwnPosition,D);if not ok then own=nil end
+ local calibration
+ if own then local good,value=safe(D.Calibrate,D,own);if good then calibration=value end end
  local w,h
  if own and C_Map and C_Map.GetMapWorldSize then
   local ok,a,b=pcall(C_Map.GetMapWorldSize,own.map);a,b=public(a),public(b)
@@ -43,23 +66,67 @@ function R:Collect()
   seen[#seen+1]={guid=type(guid)=='string'and guid or nil,unit=unit}
   local name=read(GetUnitName,unit,true)
   name=type(name)=='string'and #name<=100 and name:gsub('[%c|]','')or 'Unknown'
-  local row={name=name,kind=player and 'P'or 'M',unit=unit}
-  if own and calibration and w then
-   local x,y=D:ExactPosition(unit,calibration)
-   if number(x,0,1)and number(y,0,1)then row.dx,row.dy=(x-own.x)*w,(y-own.y)*h end
-  end
+  local row={name=name,kind=player and 'P'or 'M',unit=unit,guid=type(guid)=='string'and guid or nil}
+  -- Retain the detected contact even when its coordinate API throws.
   rows[#rows+1]=row
+  if own and w then
+   local good,x,y=safe(D.ExactPosition,D,unit,calibration,own)
+   if good and number(x,0,1)and number(y,0,1)then
+    local dx,dy=(x-own.x)*w,(y-own.y)*h
+    if dx*dx+dy*dy<=2500^2 then row.dx,row.dy=dx,dy;row.map,row.x,row.y=own.map,x,y end
+   end
+  end
  end)end
+ self.positionStatus=#rows==0 and 'No contacts: check enemy nameplates' or not own and 'Player map unavailable' or not w and 'Map scale unavailable' or 'Native unit positions only'
  self.rows=rows;return rows
+end
+function R:Active()
+ return A:Allowed()and (D:Settings().enabled or self.frame and self.frame:IsShown())
+end
+function R:UpdateBar()
+ if not self:Active()then if D.alertFrame then D.alertFrame:Hide()end;return end
+ if not self.barConfigured then
+  local f=D.alertFrame or CreateFrame('Frame','TranquilityPvPDanger',UIParent,'BackdropTemplate');D.alertFrame=f;self.barConfigured=true
+  f:ClearAllPoints()
+  f:SetSize(310,24);f:SetPoint('TOP',UIParent,'TOP',0,-8);f:SetFrameStrata('MEDIUM');f:SetClampedToScreen(true)
+  f:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8'});f:SetBackdropColor(.025,.04,.06,.85)
+  f.text=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');f.text:SetPoint('CENTER');f.text:SetSize(298,18)
+  f:EnableMouse(true)
+  f:SetScript('OnEnter',function(frame)safe(function()
+   if not GameTooltip then return end
+   GameTooltip:SetOwner(frame,'ANCHOR_BOTTOM');GameTooltip:SetText('Local radar contacts')
+   GameTooltip:AddLine('Enemies = attackable players; mobs = attackable NPCs. Visible native contacts only.',1,1,1,true)
+   GameTooltip:AddLine((self.unknown or 0)..' without coordinates · '..(self.outside or 0)..' outside radar range',1,1,1,true)
+   GameTooltip:AddLine('Red P: player · Amber M: mob · North-up. Counts do not imply plotted positions.',.3,.9,1,true)
+   for i=1,math.min(10,#self.rows)do
+    local row=self.rows[i];local x=self:Offset(row.dx,row.dy,self.range)
+    GameTooltip:AddLine(row.kind..' · '..row.name..(x and ' · plotted' or row.dx and ' · outside range' or ' · coordinates unavailable'),1,1,1,true)
+   end
+   if #self.rows>10 then GameTooltip:AddLine('+'..(#self.rows-10)..' more contacts',1,1,1)end
+   GameTooltip:Show()
+  end)end)
+  f:SetScript('OnLeave',function()if GameTooltip then safe(GameTooltip.Hide,GameTooltip)end end)
+ end
+ local players,mobs,unknown,outside=0,0,0,0
+ for _,row in ipairs(self.rows)do
+  if row.kind=='P'then players=players+1 else mobs=mobs+1 end
+  if not number(row.dx,-100000,100000)or not number(row.dy,-100000,100000)then unknown=unknown+1
+  elseif not self:Offset(row.dx,row.dy,self.range)then outside=outside+1 end
+ end
+ self.unknown,self.outside=unknown,outside
+ D.alertFrame.text:SetText(('|cffff4055%d enemies detected|r  ·  |cffffb833%d mobs|r'):format(players,mobs))
+ D.alertFrame:Show()
 end
 function R:Clear()
  self.rows={}
+ self.unknown,self.outside=0,0
+ if D.alertFrame then D.alertFrame:Hide()end
  for _,dot in ipairs(self.dots)do safe(dot.Hide,dot)end
 end
 function R:Paint()
  local players,mobs,unknown,outside,plotted=0,0,0,0,0
  for _,dot in ipairs(self.dots)do dot:Hide()end
- for _,row in ipairs(self.rows)do
+ for _,row in ipairs(self.MarkerRows and self:MarkerRows()or self.rows)do
   if row.kind=='P'then players=players+1 else mobs=mobs+1 end
   local x,y=self:Offset(row.dx,row.dy,self.range)
   if x then
@@ -72,16 +139,18 @@ function R:Paint()
      if not GameTooltip or not f.row then return end;local r=f.row
      GameTooltip:SetOwner(f,'ANCHOR_RIGHT');GameTooltip:SetText(r.name)
      GameTooltip:AddLine((r.kind=='P'and 'Hostile player'or 'Hostile mob')..(' · approximately %.0f yd'):format(math.sqrt(r.dx*r.dx+r.dy*r.dy)))
-     GameTooltip:AddLine('Local native observation; north-up.');GameTooltip:Show()
+     GameTooltip:AddLine(r.at and ('Last located '..self.history:Age(r.at)..' · may have moved.')or 'Local native observation; north-up.');GameTooltip:Show()
     end)end)
     dot:SetScript('OnLeave',function()if GameTooltip then safe(GameTooltip.Hide,GameTooltip)end end)
    end
-   dot.row=row;dot.text:SetText(row.kind)
+   dot.row=row;if dot.SetAlpha then dot:SetAlpha(row.alpha or 1)end;dot.text:SetText(row.kind)
    if row.kind=='P'then dot.text:SetTextColor(1,.22,.3)else dot.text:SetTextColor(1,.72,.2)end
    dot:ClearAllPoints();dot:SetPoint('CENTER',self.chart,'CENTER',x,y);dot:Show();plotted=slot
   elseif row.dx then outside=outside+1 else unknown=unknown+1 end
  end
- self.info:SetText(('%d players · %d mobs · %d plotted\n%d no position · %d outside range'):format(players,mobs,plotted,unknown,outside))
+ self.unknown,self.outside=unknown,outside
+ self:UpdateBar()
+ self.info:SetText(('%d player marks · %d mob marks\n%d plotted · %d no position · %d out\n%s'):format(players,mobs,plotted,unknown,outside,self.positionStatus or ''))
 end
 function R:SavePosition()
  local x,y=self.frame:GetCenter();local w,h=UIParent:GetWidth(),UIParent:GetHeight()
@@ -97,7 +166,7 @@ end
 function R:Create()
  if self.frame then return end
  local f=CreateFrame('Frame','TranquilityFloatingRadar',UIParent,'BackdropTemplate');self.frame=f
- f:SetSize(248,318);f:SetMovable(true);f:SetClampedToScreen(true);f:EnableMouse(true);f:SetFrameStrata('MEDIUM')
+ f:SetSize(248,334);f:SetMovable(true);f:SetClampedToScreen(true);f:EnableMouse(true);f:SetFrameStrata('MEDIUM')
  f:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=12});f:SetBackdropColor(.025,.04,.06,.94)
  local title=f:CreateFontString(nil,'OVERLAY','GameFontNormal');title:SetPoint('TOPLEFT',12,-13);title:SetText('RADAR · Players / Mobs')
  local drag=CreateFrame('Frame',nil,f);self.drag=drag;drag:SetPoint('TOPLEFT',0,0);drag:SetSize(212,34);drag:EnableMouse(true);drag:RegisterForDrag('LeftButton')
@@ -116,9 +185,9 @@ function R:Create()
  end
  label('N','TOP',0,-2);label('S','BOTTOM',0,2);label('W','LEFT',2,0);label('E','RIGHT',-2,0)
  label('+','CENTER',0,0):SetTextColor(.3,1,1)
- self.info=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');self.info:SetPoint('TOPLEFT',12,-244);self.info:SetSize(224,34)
+ self.info=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');self.info:SetPoint('TOPLEFT',12,-244);self.info:SetSize(224,48)
  local function button(text,x,w,fn)
-  local b=CreateFrame('Button',nil,f,'UIPanelButtonTemplate');b:SetPoint('TOPLEFT',x,-283);b:SetSize(w,23);b:SetText(text);b:SetScript('OnClick',function()safe(fn)end);return b
+  local b=CreateFrame('Button',nil,f,'UIPanelButtonTemplate');b:SetPoint('TOPLEFT',x,-299);b:SetSize(w,23);b:SetText(text);b:SetScript('OnClick',function()safe(fn)end);return b
  end
  local range=self:Settings().range;self.range=(range==50 or range==100 or range==200 or range==500)and range or 100
  self.rangeButton=button(self.range..' yd',10,66,function()
@@ -141,8 +210,58 @@ function D:Stop()
  stop(self);R:Clear()
  if not A:Allowed()and R.frame then R.frame:Hide()end
 end
+-- Explicit native-setting experiments only; never run from login/update loops.
+local rangeNames={'nameplateMaxDistance','nameplatePlayerMaxDistance'}
+function R:NameplateValue(name)
+ return read(C_CVar and C_CVar.GetCVar or GetCVar,name)
+end
+function R:NameplateRange(value)
+ if not A:Allowed()then return 'Guild access unavailable.'end
+ if value==nil or value==''then
+  return 'Nameplate settings: general '..tostring(self:NameplateValue(rangeNames[1])or 'unavailable')..', players '..tostring(self:NameplateValue(rangeNames[2])or 'unavailable')..'. Saved values are not measured detection range.'
+ end
+ if read(InCombatLockdown)==true then return 'Leave combat before changing nameplate distance.'end
+ local restore=value=='restore'
+ local requested=value=='max'and 1000 or tonumber(value)
+ if not restore and(not number(requested,1,1000)or requested%1~=0)then return 'Use /tqradar distance 1-1000, max, or restore.'end
+ local set=C_CVar and C_CVar.SetCVar or SetCVar
+ if type(set)~='function'then return 'Nameplate settings unavailable on this client.'end
+ local s=self:Settings()
+ if type(s.nameplatePrevious)~='table'then s.nameplatePrevious={}end
+ local lines={}
+ for _,name in ipairs(rangeNames)do
+  local old=self:NameplateValue(name)
+  local desired=restore and s.nameplatePrevious[name]or requested
+  if type(old)=='string'and tonumber(old)and desired~=nil then
+   local locked=false
+   local info=C_CVar and C_CVar.GetCVarInfo or GetCVarInfo
+   if type(info)=='function'then
+    local ok,_,_,_,_,userLock,secure,readOnly=pcall(info,name)
+    if ok then locked=public(userLock)==true or public(secure)==true or public(readOnly)==true end
+   end
+   if locked then lines[#lines+1]=name..': client locked'
+   else
+    if not restore and s.nameplatePrevious[name]==nil then s.nameplatePrevious[name]=old end
+    local ok,result=pcall(set,name,tostring(desired));local actual=self:NameplateValue(name)
+    if not ok or result==false or actual==nil then lines[#lines+1]=name..': rejected'
+    else
+     lines[#lines+1]=name..': requested '..desired..', readback '..tostring(actual)
+     if restore and tonumber(actual)==tonumber(desired)then s.nameplatePrevious[name]=nil end
+    end
+   end
+  elseif not restore then lines[#lines+1]=name..': unavailable'end
+ end
+ return (#lines>0 and table.concat(lines,'; ')or 'No saved settings to restore.')..' Readback is not proof of effective visibility. No automatic retries.'
+end
+
 SLASH_TQRADAR1='/tqradar'
 SlashCmdList.TQRADAR=function(text)
+ local arg=type(text)=='string'and text:match('^distance%s*(.-)%s*$')
+ if arg~=nil then
+  local ok,message=safe(R.NameplateRange,R,arg)
+  if ok and DEFAULT_CHAT_FRAME then safe(DEFAULT_CHAT_FRAME.AddMessage,DEFAULT_CHAT_FRAME,'Tranquility: '..message)end
+  return
+ end
  if text=='hide'or text=='off'then if R.frame then R.frame:Hide()else R:Settings().visible=false end
  else D:ShowRadar()end
 end
@@ -150,10 +269,11 @@ local f=CreateFrame('Frame');f:RegisterEvent('PLAYER_LOGIN');local elapsed=0
 f:SetScript('OnEvent',function()safe(function()if A:Allowed()and R:Settings().visible then R:Show()end end)end)
 f:SetScript('OnUpdate',function(_,dt)
  elapsed=elapsed+dt;if elapsed<.5 then return end;elapsed=0
- if not R.frame or not R.frame:IsShown()then return end
+ if not R:Active()then if not A:Allowed()and R.frame then R.frame:Hide()end;R:Clear();return end
  local ok=safe(function()
-  if not A:Allowed()then R.frame:Hide();return end
-  R:Collect();R:Paint()
+  if not A:Allowed()then if R.frame then R.frame:Hide()end;R:Clear();return end
+  R:Collect()
+  if R.frame and R.frame:IsShown()then R:Paint()else R:UpdateBar()end
  end)
- if not ok then R:Clear();safe(R.info.SetText,R.info,'Native radar data unavailable')end
+ if not ok then R:Clear();if R.info then safe(R.info.SetText,R.info,'Native radar data unavailable')end end
 end)

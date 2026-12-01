@@ -35,7 +35,7 @@ function D:Refresh()
  local settings=self:Settings();local own=self:OwnPosition();local cells=own and self:Cells(own.map)or {};local lines={}
  for i=1,math.min(8,#cells)do local c=cells[i];lines[#lines+1]=(c.faction=='H'and 'Horde'or 'Alliance')..' · '..c.count..(c.approx and ' approximate'or ' observed')..' · '..('%.1f, %.1f'):format(c.x*100,c.y*100)..' · '..(now()-c.at)..'s old'end
  self.summary:SetText(#lines>0 and table.concat(lines,'\n')or 'No recent sightings on your map. This does not establish that the area is safe.')
- self.diagnostics:SetText((settings.enabled and 'SCOUTING ACTIVE'or 'SCOUTING OFF')..' · '..(self.transport and 'Guild transport available'or 'Guild transport unavailable')..'\n'..(self.diagnostic or 'Enable scouting to test public APIs on this client.')..'\nExact coordinates first · Reports expire in 20 seconds · Layer is not independently verified')
+ self.diagnostics:SetText((settings.enabled and 'PLAYER SCOUTING ACTIVE'or 'PLAYER SCOUTING OFF')..' · '..(self.transport and 'Guild transport available'or 'Guild transport unavailable')..'\n'..(self.diagnostic or 'Guild scouting reports players. Open the local radar for players and mobs.')..'\nExact coordinates first · Reports expire in 20 seconds · Layer is not independently verified')
  for key,box in pairs(self.options or {})do box:SetChecked(settings[key]==true)end
  if self.alertDetail then local danger=self.Danger and self:Danger()or {};local rows={};for i=1,math.min(6,#danger)do local item=danger[i];rows[#rows+1]=item.cell.count..' observed · about '..math.floor(item.distance)..' yards · '..(now()-item.cell.at)..'s old'..(item.cell.approx and ' · approximate'or '')end;self.alertDetail:SetText(#rows>0 and table.concat(rows,'\n')or 'No fresh concentration meets your current distance/count threshold. Guild reports may come from another layer.')end
 end
@@ -61,8 +61,8 @@ function D:Show()
   end
   local radar=self.pages.Radar
   self.diagnostics=U.Label(radar,'',0,0,880,90);self.summary=U.Label(radar,'',0,-116,880,270)
-  U.Button(radar,'Open movable radar',0,-405,870,function()if self.ShowRadar then self:ShowRadar()end end)
-  U.Button(radar,'Start / stop scouting',0,-450,420,function()local settings=self:Settings();settings.enabled=not settings.enabled;if settings.enabled then self:SeedUnits()else self:Stop();self.frame:Show()end;self:Refresh()end)
+  U.Button(radar,'Players + mobs: open local radar',0,-405,870,function()if self.ShowRadar then self:ShowRadar()end end)
+  U.Button(radar,'Start / stop guild player scouting',0,-450,420,function()local settings=self:Settings();settings.enabled=not settings.enabled;if settings.enabled then self:SeedUnits()else self:Stop();self.frame:Show()end;self:Refresh()end)
   U.Button(radar,'Scouting configuration',450,-450,420,function()self:Page('Settings')end)
   local heatmap=self.pages.Heatmap
   U.Label(heatmap,'WORLD MAP / DENSITY OVERLAY',0,0,875,32)
@@ -76,7 +76,7 @@ function D:Show()
   self.alertDetail=U.Label(alerts,'',0,-224,870,228)
   U.Label(alerts,'Distances are estimates based on map observations, not a wallhack. Alerts use reports no older than 15 seconds; layer/context may be unverified. No recent alert does not guarantee safety.',0,-466,870,60)
   local settings=self.pages.Settings
-  checkbox(settings,'enabled','Enable scouting and world-map overlay',0);checkbox(settings,'share','Share sightings with admitted guild scouts',48);checkbox(settings,'fallback','Allow scout-centered fallback only when exact coordinates are unavailable',96);checkbox(settings,'friendly','Observe and show friendlies as well as enemies',144)
+  checkbox(settings,'enabled','Enable guild player scouting and world-map overlay',0);checkbox(settings,'share','Share sightings with admitted guild scouts',48);checkbox(settings,'fallback','Allow scout-centered fallback only when exact coordinates are unavailable',96);checkbox(settings,'friendly','Observe and show friendlies as well as enemies',144)
   U.Label(settings,'Exact-only mode: turn the fallback option off.\n\nScouting and sharing start off. Only permitted nameplate, target and mouseover data is sampled. Private/secret values and forbidden frames are skipped. The module cannot query all nearby/layer players, track hidden units globally, or draw enemy skeletons through geometry.\n\nRaw observations stay in memory and expire quickly. Disabling this PvP sub-addon also removes the collector and alerts; the rest of the guild toolkit remains separate.',0,-218,870,240)
   U.Label(f,'/tranq pvp · Enable Tranquility: PvP in AddOns · Requires Tranquility guild membership',24,-716,890,28)
  end

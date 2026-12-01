@@ -32,3 +32,11 @@ Owner requests stable public releases on default-branch pushes. Plain X.Y.Z TOC 
 
 
 1.0.17 adds a guild-scoped addon event/RSVP/announcement board and Overview actions. Read core DEVELOPMENT.md for TQHUB1 native-sender/admin authority, persistence/expiry/budgets, author-online sync limitations, exact role provenance and UI/native acceptance boundaries. No native calendar or public chat is modified.
+
+Core 1.0.18 bundles PvP 1.0.7 radar fixes. See PvP DEVELOPMENT.md for NPC classification, event-token collection, native-coordinate fallbacks and pending native acceptance.
+
+Core 1.0.19 / PvP 1.0.8 adds the compact top detection bar and strengthened mob/marker isolation. See PvP DEVELOPMENT.md for changed hidden-panel collection timing, native token bounds and pending gameplay acceptance.
+
+Core 1.0.20 / PvP 1.0.9 adds explicit native nameplate-distance/readback/restore commands. See PvP DEVELOPMENT.md; the bounded max request is not a proven engine limit, and effective distance/performance remain native acceptance items.
+
+Core 1.0.21 / PvP 1.0.10 adds bounded local fading last-location marks (15-minute players / 5-minute mobs), identity alias deduplication and age hover. See PvP DEVELOPMENT.md for native-coordinate requirements, memory-only retention, current-count separation and pending gameplay acceptance.

@@ -195,3 +195,11 @@ Layout: header stats, freshness and a four-button quick-action row sit above bot
 Validation: guild-hub models independent clients, fragmented post sync, sender-owned RSVP updates, out-of-order delivery, forged/outsider/channel rejection, cancellation replay, saved-state repair, role provenance, full queue drain, bounded send failures, member search, role persistence, date rejection and actual card separation. Existing guild-overview tests remain required. Native guild transport, permission configuration, local-time/DST rendering, role API availability, dialog stacking, scrolling and real game performance remain pending gameplay acceptance. No public push/tag/upload performed.
 
 Final validation: all 48 integration-workspace suites pass; extended guild-hub checks now cover 51 assertions, including local date round trips, invalid dates, start bounds, atomic full-queue failure and declared-role expiry. All 134 declared Lua sources compile across 21 manifests. Long editor/event/announcement text uses bounded scroll regions within separate windows, so it cannot cover response controls; Overview cards still expand by measured height. Auxiliary access checks are paced at 0.5s. Prefix registration works at module load and login; a guild scope change refreshes the central native membership cache before applying records. Actual native two-client transport, date/DST presentation, visual fit and gameplay performance remain pending.
+
+Core 1.0.18 bundles PvP 1.0.7 radar fixes. See PvP DEVELOPMENT.md for NPC classification, event-token collection, native-coordinate fallbacks and pending native acceptance.
+
+Core 1.0.19 / PvP 1.0.8 adds the compact top detection bar and strengthened mob/marker isolation. See PvP DEVELOPMENT.md for changed hidden-panel collection timing, native token bounds and pending gameplay acceptance.
+
+Core 1.0.20 / PvP 1.0.9 adds explicit native nameplate-distance/readback/restore commands. See PvP DEVELOPMENT.md; the bounded max request is not a proven engine limit, and effective distance/performance remain native acceptance items.
+
+Core 1.0.21 / PvP 1.0.10 adds bounded local fading last-location marks (15-minute players / 5-minute mobs), identity alias deduplication and age hover. See PvP DEVELOPMENT.md for native-coordinate requirements, memory-only retention, current-count separation and pending gameplay acceptance.

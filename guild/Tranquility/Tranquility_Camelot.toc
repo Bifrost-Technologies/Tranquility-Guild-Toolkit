@@ -2,7 +2,7 @@
 ## Title: Tranquility
 ## Notes: Guild toolkit. Open with /tranq. Optional modules can be disabled separately.
 ## Author: Tranquility Guild
-## Version: 1.0.17
+## Version: 1.0.22
 ## OptionalDeps: Uber, FlightPathFinder
 ## X-License: MIT
 ## SavedVariables: TranquilityDB

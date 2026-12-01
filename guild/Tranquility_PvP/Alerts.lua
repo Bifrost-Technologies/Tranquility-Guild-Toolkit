@@ -11,12 +11,18 @@ end
 function D:CheckAlerts()
  if not A:Allowed()or not self:Settings().enabled then return end
  local s=self:Settings();local list=self:Danger();local first=list[1];self.danger=first
+ if self.radar then
+  -- The compact local contact bar replaces the large concentration popup.
+  self.radar:UpdateBar()
+  if first and s.alerts and s.sound and GetServerTime()-(self.lastSound or 0)>=30 and PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then pcall(PlaySound,SOUNDKIT.RAID_WARNING);self.lastSound=GetServerTime()end
+  return
+ end
  if not first or not s.alerts then if self.alertFrame then self.alertFrame:Hide()end;return end
  if not self.alertFrame then
-  local f=CreateFrame('Frame','TranquilityPvPDanger',UIParent,'BackdropTemplate');self.alertFrame=f;f:SetSize(520,70);f:SetPoint('TOP',0,-145);f:SetFrameStrata('DIALOG');f:SetClampedToScreen(true);f:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=12});f:SetBackdropColor(.12,.025,.025,.9)
-  f.text=f:CreateFontString(nil,'OVERLAY','GameFontNormalLarge');f.text:SetPoint('CENTER');f.text:SetSize(480,54);f:EnableMouse(false)
+  local f=CreateFrame('Frame','TranquilityPvPDanger',UIParent,'BackdropTemplate');self.alertFrame=f;f:SetSize(310,24);f:SetPoint('TOP',0,-8);f:SetFrameStrata('DIALOG');f:SetClampedToScreen(true);f:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=12});f:SetBackdropColor(.12,.025,.025,.9)
+  f.text=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');f.text:SetPoint('CENTER');f.text:SetSize(298,18);f:EnableMouse(false)
  end
- self.alertFrame.text:SetText((first.cell.approx and 'Possible enemy concentration'or 'Recent enemy sightings')..'\n'..first.cell.count..' observed · about '..math.floor(first.distance+.5)..' yards · '..(GetServerTime()-first.cell.at)..'s old');self.alertFrame:Show()
+ self.alertFrame.text:SetText((first.cell.approx and '~'or '')..first.cell.count..' enemies near scout');self.alertFrame:Show()
  if s.sound and GetServerTime()-(self.lastSound or 0)>=30 and PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then pcall(PlaySound,SOUNDKIT.RAID_WARNING);self.lastSound=GetServerTime()end
 end
 local scan=D.Scan

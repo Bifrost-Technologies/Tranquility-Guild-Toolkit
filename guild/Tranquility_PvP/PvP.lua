@@ -6,7 +6,13 @@ local function pub(v)return A:Public(v)end
 local function number(v,lo,hi)v=pub(v);return type(v)=='number'and v==v and v>=lo and v<=hi and v end
 local function integer(v,lo,hi)local n=tonumber(v);return n and number(n,lo,hi)and n%1==0 and n end
 local function call(fn,...)if type(fn)~='function'then return end;local ok,a,b,c,d=pcall(fn,...);if ok then return pub(a),pub(b),pub(c),pub(d)end end
-local function vector(v)if not v or not v.GetXY then return end;local x,y=call(v.GetXY,v);if number(x,-1000000,1000000)and number(y,-1000000,1000000)then return x,y end end
+local function vector(v)
+ local ok,x,y=pcall(function()
+  v=pub(v);if not v then return end
+  return call(pub(v.GetXY),v)
+ end)
+ if ok and number(x,-1000000,1000000)and number(y,-1000000,1000000)then return x,y end
+end
 function D:Settings()
  TranquilityDB=TranquilityDB or {};TranquilityDB.defense=TranquilityDB.defense or {enabled=false,share=false,fallback=true,friendly=false};return TranquilityDB.defense
 end
@@ -29,7 +35,14 @@ function D:Calibrate(own)
  if math.min(direct,swapped)>25 then return end
  return {continent=continent,swap=swapped<direct,x=x,y=y,map=own.map}
 end
-function D:ExactPosition(unit,calibration)
+function D:ExactPosition(unit,calibration,own)
+ -- Some clients expose unit map positions while withholding UnitPosition.
+ -- Keep both native sources; never replace an unavailable unit with the scout.
+ if own then
+  local pos=call(C_Map and C_Map.GetPlayerMapPosition,own.map,unit)
+  local px,py=vector(pos)
+  if number(px,0,1)and number(py,0,1)and not(px==0 and py==0)then return px,py end
+ end
  if not calibration then return end
  local x,y,_,instance=call(UnitPosition,unit)
  if not number(x,-1000000,1000000)or not number(y,-1000000,1000000)or instance~=calibration.continent or(x-calibration.x)^2+(y-calibration.y)^2>2500^2 then return end
@@ -67,7 +80,7 @@ function D:Scan()
     if not id and not unit:match('^nameplate%d+$')and next(self.units)then id=false end
     if id~=false and(not id or not seen[id])then
      if id then seen[id]=true end;total[f]=total[f]+1
-     local x,y=self:ExactPosition(unit,calibration);local mode='E'
+     local x,y=self:ExactPosition(unit,calibration,own);local mode='E'
      if x then exact=exact+1 elseif settings.fallback then x,y,mode=own.x,own.y,'P';approx=approx+1 else restricted=restricted+1 end
      if x and id then local r={id=id,map=own.map,x=x,y=y,faction=f,at=now(),mode=mode,source=me()};self:Put(id,r.map,x,y,f,r.at,mode,me());list[#list+1]=r
      elseif x then anonymous[f]=anonymous[f]+1 end
